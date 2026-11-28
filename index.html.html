@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>شركة بنيان — حسابات الرخام والجرانيت</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#23201a;--mut:#7a7466;--ac:#8a5a2b;--bd:#e4dfd3;--ok:#1f7a45;--bad:#b3261e;--in:#faf8f3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17150f;--card:#221f17;--tx:#f0ece2;--mut:#a39b88;--ac:#d9a066;--bd:#383327;--ok:#5fcf8a;--bad:#ff8a80;--in:#1b1912;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17150f;--card:#221f17;--tx:#f0ece2;--mut:#a39b88;--ac:#d9a066;--bd:#383327;--ok:#5fcf8a;--bad:#ff8a80;--in:#1b1912;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Cairo,"Segoe UI",Tahoma,sans-serif;font-size:15px}
+.w{max-width:760px;margin:0 auto;padding:12px}
+h1{font-size:18px;margin:4px 0 10px}
+.bar{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+.bar select{flex:1}
+.tabs{display:flex;gap:4px;margin-bottom:10px}
+.tabs button{flex:1;padding:9px 4px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
+input,select{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--in);color:var(--tx);font:inherit}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600}
+.btn.s{background:transparent;color:var(--ac);border:1px solid var(--ac);padding:6px 10px;font-size:13px}
+.btn.d{background:transparent;color:var(--bad);border:1px solid var(--bad);padding:6px 10px;font-size:13px}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.k div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
+.k small{color:var(--mut);display:block;font-size:12px}
+.k b{font-size:18px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--bd);font-size:14px}
+.row:last-child{border:0}
+.m{color:var(--mut);font-size:12px}
+.bb{height:7px;background:var(--bd);border-radius:4px;margin-top:3px}
+.bb i{display:block;height:100%;background:var(--ac);border-radius:4px}
+.it{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0;font-size:13px}
+.it div{background:var(--in);border-radius:8px;padding:6px}
+.it small{display:block;color:var(--mut);font-size:11px}
+.h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<div class="w"><h1>🪨 شركة بنيان للمقاولات العامة</h1><div class="m" style="margin:-6px 0 10px">حسابات الرخام والجرانيت — توريد وتركيب</div><div id="app"></div></div>
+<script>
+const CATS=['توريد الخامة','تقطيع','نقل','تشطيب','مصنعية','مستلزمات تركيب وتشطيب','بنزين','انتقالات','صنايعية يومية','فطار وغدا (مهندسين وصنايعية)','أخرى'];
+const UN=['م²','م.ط','قطعة','متر','طن'];
+const $=s=>document.querySelector(s);
+let db=null;try{db=JSON.parse(localStorage.getItem('marbleDB')||'null')}catch(e){}
+db=db||{projects:[],cur:null};
+let tab='sum',editI=null,adding=false,addingC=false,pend=null;
+function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ac);color:#fff;padding:10px 16px;border-radius:10px;z-index:9';document.body.appendChild(d);setTimeout(()=>d.remove(),2500)}
+function ask(k,fn){if(pend===k){pend=null;fn();return}pend=k;toast('اضغط مرة تانية للتأكيد');setTimeout(()=>{pend=null},4000)}
+const save=()=>{try{localStorage.setItem('marbleDB',JSON.stringify(db))}catch(e){}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const n=v=>parseFloat(v)||0;
+const f=v=>n(v).toLocaleString('en-US',{maximumFractionDigits:2});
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PR=()=>db.projects.find(p=>p.id===db.cur);
+const P=()=>{const r=PR();return r&&r.cons?(r.cons.find(c=>c.id===r.curC)||null):null};
+function mig(){db.projects.forEach(p=>{if(!p.cons){const c={id:uid(),name:'العقد الأساسي',items:p.items||[],exps:p.exps||[],pays:p.pays||[],ret:p.ret||''};p.cons=[c];p.curC=c.id;delete p.items;delete p.exps;delete p.pays;delete p.ret}})}
+const pc=(a,b)=>b?(a/b*100):0;
+const cl=v=>v>=0?'ok':'bad';
+
+function calc(p){
+  const items=p.items.map(it=>{
+    const q=n(it.qAct)>0?n(it.qAct):n(it.qCo);
+    const ex=p.exps.filter(e=>e.item===it.id);
+    const cost=ex.reduce((s,e)=>s+n(e.amt),0);
+    const rev=q*n(it.price);
+    const by={};ex.forEach(e=>by[e.cat]=(by[e.cat]||0)+n(e.amt));
+    return{it,q,rev,cost,profit:rev-cost,by,unitCost:q?cost/q:0};
+  });
+  const gen=p.exps.filter(e=>!p.items.some(i=>i.id===e.item));
+  const genCost=gen.reduce((s,e)=>s+n(e.amt),0);
+  const rev=items.reduce((s,x)=>s+x.rev,0);
+  const cost=items.reduce((s,x)=>s+x.cost,0)+genCost;
+  const cats={};p.exps.forEach(e=>cats[e.cat]=(cats[e.cat]||0)+n(e.amt));
+  return{items,genCost,rev,cost,profit:rev-cost,cats};
+}
+
+function render(){
+  const p=P();
+  let h='<div class="bar"><select onchange="db.cur=this.value;save();render()">'+
+    (db.projects.length?'':'<option>— لا يوجد مشروع —</option>')+
+    db.projects.map(x=>`<option value="${x.id}" ${x.id===db.cur?'selected':''}>${esc(x.name)}</option>`).join('')+
+    '</select><button class="btn" onclick="addP()">+ مشروع</button>'+
+    (PR()?'<button class="btn d" onclick="delP()">حذف</button>':'')+'</div>'+cbar()+(adding?'<div class="card"><label>اسم المشروع / العميل</label><input id="pN" onkeydown="if(event.key===\'Enter\')okP()"><div style="margin-top:10px"><button class="btn" onclick="okP()">حفظ</button> <button class="btn s" onclick="adding=false;render()">إلغاء</button></div></div>':'');
+  if(!PR()){$('#app').innerHTML=h+'<div class="card m">ابدأ بإضافة مشروع (عميل / موقع) ثم أضف عقودًا له، وفي كل عقد البنود والمصروفات والمستخلصات.</div>';return}
+  if(!p){$('#app').innerHTML=h+vAll(PR());return}
+  h+='<div class="tabs">'+[['sum','الملخص'],['items','البنود'],['exp','المصروفات'],['pay','المستخلصات']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join('')+'</div>';
+  h+=tab==='sum'?vSum(p):tab==='items'?vItems(p):tab==='pay'?vPay(p):vExp(p);
+  h+='<div class="card m">البيانات محفوظة على هذا الجهاز/المتصفح. <button class="btn s" onclick="bk()">نسخة احتياطية / استرجاع</button></div>';
+  $('#app').innerHTML=h;
+}
+
+function vSum(p){
+  const c=calc(p),mg=pc(c.profit,c.rev);
+  let h=`<div class="k"><div><small>إجمالي الإيراد (سعر الشركة × الكمية)</small><b>${f(c.rev)}</b></div><div><small>إجمالي المصروف الفعلي</small><b>${f(c.cost)}</b></div><div><small>صافي الربح</small><b class="${cl(c.profit)}">${f(c.profit)}</b></div><div><small>نسبة الربح من الإيراد</small><b class="${cl(mg)}">${f(mg)}%</b></div></div>`;
+  const rec=(p.pays||[]).reduce((s,x)=>s+n(x.amt),0);const rt=n(p.ret),held=c.rev*rt/100,pay=c.rev-held,now=pay-c.cost;
+  h+=`<div class="card"><b>ضمان الأعمال (المحجوز)</b><div class="g" style="margin:8px 0"><div><label>نسبة الضمان % (مثلًا 5 أو 10)</label><input type="number" inputmode="decimal" value="${esc(p.ret||'')}" placeholder="0" onchange="P().ret=this.value;save();render()"></div></div><div class="row"><span>إجمالي الإيراد</span><b>${f(c.rev)}</b></div><div class="row"><span>المحجوز عند الشركة (${f(rt)}%)</span><b>${f(held)}</b></div><div class="row"><span>المستحق صرفه</span><b>${f(pay)}</b></div><div class="row"><span>اللي اتصرف فعليًا</span><b>${f(c.cost)}</b></div><div class="row"><span>المتبقي لي حاليًا (بعد خصم الضمان)</span><b class="${cl(now)}">${f(now)}</b></div><div class="row"><span>صافي الربح بعد الإفراج عن الضمان</span><b class="${cl(c.profit)}">${f(c.profit)}</b></div></div><div class="card"><b>المقبوض من الشركة والسيولة</b><div class="row"><span>المقبوض (مستخلصات)</span><b>${f(rec)}</b></div><div class="row"><span>الباقي لي عند الشركة (المستحق − المقبوض)</span><b>${f(pay-rec)}</b></div><div class="row"><span>السيولة الحالية (المقبوض − المصروف)</span><b class="${cl(rec-c.cost)}">${f(rec-c.cost)}</b></div></div>`;
+  const tot=c.cost||1;
+  h+='<div class="card"><b>توزيع المصروفات</b>'+(Object.keys(c.cats).length?Object.entries(c.cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin-top:8px"><div class="row" style="border:0;padding:0"><span>${esc(k)}</span><span>${f(v)} <span class="m">(${f(pc(v,tot))}%)</span></span></div><div class="bb"><i style="width:${pc(v,tot)}%"></i></div></div>`).join(''):'<div class="m">لا مصروفات بعد</div>')+'</div>';
+  h+='<b>تحليل البنود</b>';
+  if(!c.items.length)h+='<div class="card m">أضف بنودًا من تبويب البنود.</div>';
+  c.items.forEach(x=>{
+    const i=x.it,d=n(i.qAct)>0?n(i.qAct)-n(i.qCo):0,m=pc(x.profit,x.rev);
+    h+=`<div class="card"><div class="h"><b>${esc(i.name)}</b><b class="${cl(x.profit)}">${f(m)}%</b></div><div class="m">${esc(i.mat)} · ${esc(i.unit)}</div>
+    <div class="it"><div><small>كمية الشركة</small>${f(i.qCo)}</div><div><small>الفعلي المركّب</small>${n(i.qAct)>0?f(i.qAct):'—'}</div><div><small>الفرق</small><span class="${d<0?'bad':''}">${n(i.qAct)>0?f(d):'—'}</span></div>
+    <div><small>سعر الشركة/وحدة</small>${f(i.price)}</div><div><small>تكلفتي الفعلية/وحدة</small>${f(x.unitCost)}</div><div><small>ربح/وحدة</small><span class="${cl(n(i.price)-x.unitCost)}">${f(n(i.price)-x.unitCost)}</span></div></div>
+    <div class="row"><span>الإيراد</span><b>${f(x.rev)}</b></div><div class="row"><span>المصروف</span><b>${f(x.cost)}</b></div><div class="row"><span>صافي الربح</span><b class="${cl(x.profit)}">${f(x.profit)}</b></div>
+    ${Object.entries(x.by).map(([k,v])=>`<div class="row m"><span>${esc(k)}</span><span>${f(v)} (${f(pc(v,x.cost))}%)</span></div>`).join('')}</div>`;
+  });
+  if(c.genCost)h+=`<div class="card"><div class="row"><span>مصروفات عامة غير مرتبطة ببند</span><b>${f(c.genCost)}</b></div></div>`;
+  return h;
+}
+
+function vItems(p){
+  const e=p.items.find(i=>i.id===editI)||{name:'',mat:'',unit:'م²',qCo:'',price:'',qAct:''};
+  let h=`<div class="card"><b>${editI?'تعديل بند':'بند جديد'}</b><div class="g" style="margin-top:8px">
+  <div><label>اسم البند</label><input id="iN" value="${esc(e.name)}" placeholder="أرضيات اللوبي"></div>
+  <div><label>نوع الخامة</label><input id="iM" value="${esc(e.mat)}" placeholder="جلالة / جرانيت أسود"></div>
+  <div><label>الوحدة</label><select id="iU">${UN.map(u=>`<option ${u===e.unit?'selected':''}>${u}</option>`).join('')}</select></div>
+  <div><label>الكمية المنفذة (حسب الشركة)</label><input id="iQ" type="number" inputmode="decimal" value="${esc(e.qCo)}"></div>
+  <div><label>سعر الوحدة من الشركة</label><input id="iP" type="number" inputmode="decimal" value="${esc(e.price)}"></div>
+  <div><label>الكمية الفعلية المركّبة</label><input id="iA" type="number" inputmode="decimal" value="${esc(e.qAct)}"></div></div>
+  <div style="margin-top:10px"><button class="btn" onclick="saveI()">حفظ</button> ${editI?'<button class="btn s" onclick="editI=null;render()">إلغاء</button>':''}</div></div>`;
+  p.items.forEach(i=>{h+=`<div class="card"><div class="h"><b>${esc(i.name)}</b><span><button class="btn s" onclick="editI='${i.id}';render()">تعديل</button> <button class="btn d" onclick="delI('${i.id}')">حذف</button></span></div><div class="m">${esc(i.mat)} · كمية الشركة ${f(i.qCo)} ${esc(i.unit)} · فعلي ${n(i.qAct)>0?f(i.qAct):'—'} · سعر ${f(i.price)}</div></div>`});
+  return h;
+}
+
+function vExp(p){
+  const today=new Date().toISOString().slice(0,10);
+  let h=`<div class="card"><b>مصروف جديد</b><div class="g" style="margin-top:8px">
+  <div><label>التاريخ</label><input id="eD" type="date" value="${today}"></div>
+  <div><label>المبلغ</label><input id="eA" type="number" inputmode="decimal"></div>
+  <div><label>النوع</label><select id="eC">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+  <div><label>البند</label><select id="eI"><option value="">مصروف عام</option>${p.items.map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select></div></div>
+  <div style="margin-top:8px"><label>ملاحظة (مورد / صنايعي / تفاصيل)</label><input id="eN"></div>
+  <div style="margin-top:10px"><button class="btn" onclick="saveE()">إضافة</button></div></div>`;
+  const ex=[...p.exps].sort((a,b)=>b.date.localeCompare(a.date));
+  if(!ex.length)h+='<div class="card m">لا مصروفات بعد</div>';
+  ex.forEach(e=>{const it=p.items.find(i=>i.id===e.item);h+=`<div class="card"><div class="h"><b>${f(e.amt)}</b><button class="btn d" onclick="delE('${e.id}')">حذف</button></div><div class="m">${esc(e.cat)} · ${it?esc(it.name):'عام'} · ${esc(e.date)}${e.note?' · '+esc(e.note):''}</div></div>`});
+  return h;
+}
+
+function addP(){adding=true;render();setTimeout(()=>{const x=$('#pN');if(x)x.focus()},50)}
+function okP(){const nm=$('#pN').value.trim();if(!nm)return toast('اكتب اسم المشروع');const c={id:uid(),name:'العقد الأول',items:[],exps:[],pays:[],ret:''},p={id:uid(),name:nm,cons:[c],curC:c.id};db.projects.push(p);db.cur=p.id;adding=false;tab='items';save();render()}
+function delP(){ask('p',()=>{db.projects=db.projects.filter(x=>x.id!==db.cur);db.cur=db.projects[0]?db.projects[0].id:null;save();render()})}
+function saveI(){const p=P(),v=id=>$(id).value,nm=v('#iN').trim();if(!nm)return toast('اكتب اسم البند');
+  const o={name:nm,mat:v('#iM'),unit:v('#iU'),qCo:v('#iQ'),price:v('#iP'),qAct:v('#iA')};
+  if(editI)Object.assign(p.items.find(i=>i.id===editI),o);else p.items.push({id:uid(),...o});
+  editI=null;save();render()}
+function delI(id){ask('i'+id,()=>{const p=P();p.items=p.items.filter(i=>i.id!==id);save();render()})}
+function saveE(){const p=P(),a=n($('#eA').value);if(!a)return toast('اكتب المبلغ');
+  p.exps.push({id:uid(),date:$('#eD').value,amt:a,cat:$('#eC').value,item:$('#eI').value,note:$('#eN').value});save();render()}
+function vPay(p){p.pays=p.pays||[];const today=new Date().toISOString().slice(0,10),c=calc(p),rec=p.pays.reduce((s,x)=>s+n(x.amt),0),held=c.rev*n(p.ret)/100,pay=c.rev-held;
+  let h=`<div class="card"><b>مستخلص / دفعة مقبوضة</b><div class="g" style="margin-top:8px"><div><label>تاريخ الصرف</label><input id="pD" type="date" value="${today}"></div><div><label>المبلغ المقبوض</label><input id="pA" type="number" inputmode="decimal"></div></div><div style="margin-top:8px"><label>ملاحظة (رقم المستخلص)</label><input id="pT"></div><div style="margin-top:10px"><button class="btn" onclick="savePay()">إضافة</button></div></div>`;
+  h+=`<div class="card"><div class="row"><span>المستحق صرفه (بعد الضمان ${f(p.ret)}%)</span><b>${f(pay)}</b></div><div class="row"><span>إجمالي المقبوض</span><b>${f(rec)}</b></div><div class="row"><span>الباقي عند الشركة</span><b>${f(pay-rec)}</b></div><div class="row"><span>المصروف فعليًا</span><b>${f(c.cost)}</b></div><div class="row"><span>فاضل معايا (المقبوض − المصروف)</span><b class="${cl(rec-c.cost)}">${f(rec-c.cost)}</b></div><div class="row"><span>الضمان المحجوز</span><b>${f(held)}</b></div></div>`;
+  const ls=[...p.pays].sort((a,b)=>b.date.localeCompare(a.date));
+  if(!ls.length)h+='<div class="card m">لا مستخلصات مقبوضة بعد</div>';
+  ls.forEach(x=>{h+=`<div class="card"><div class="h"><b>${f(x.amt)}</b><button class="btn d" onclick="delPay('${x.id}')">حذف</button></div><div class="m">${esc(x.date)}${x.note?' · '+esc(x.note):''}</div></div>`});
+  return h}
+function savePay(){const p=P(),a=n($('#pA').value);if(!a)return toast('اكتب المبلغ');p.pays=p.pays||[];p.pays.push({id:uid(),date:$('#pD').value,amt:a,note:$('#pT').value});save();render()}
+function delPay(id){ask('y'+id,()=>{const p=P();p.pays=p.pays.filter(x=>x.id!==id);save();render()})}
+function cbar(){const r=PR();if(!r)return '';return `<div class="bar"><select onchange="selC(this.value)">${r.cons.map(c=>`<option value="${c.id}" ${c.id===r.curC?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="all" ${r.curC==='all'?'selected':''}>— إجمالي كل العقود —</option></select><button class="btn" onclick="addC()">+ عقد</button>${P()?'<button class="btn s" onclick="renC()">✐ الاسم</button><button class="btn d" onclick="delC()">حذف</button>':''}</div>${addingC?`<div class="card"><label>اسم العقد</label><input id="cN" value="${addingC==='ren'&&P()?esc(P().name):''}" onkeydown="if(event.key==='Enter')okC()"><div style="margin-top:10px"><button class="btn" onclick="okC()">حفظ</button> <button class="btn s" onclick="addingC=false;render()">إلغاء</button></div></div>`:''}`}
+function renC(){addingC='ren';render();setTimeout(()=>{const x=$('#cN');if(x)x.focus()},50)}
+function selC(v){PR().curC=v;editI=null;save();render()}
+function addC(){addingC='new';render();setTimeout(()=>{const x=$('#cN');if(x)x.focus()},50)}
+function okC(){const nm=$('#cN').value.trim();if(!nm)return toast('اكتب اسم العقد');if(addingC==='ren'){P().name=nm;addingC=false;save();render();return}const r=PR(),c={id:uid(),name:nm,items:[],exps:[],pays:[],ret:''};r.cons.push(c);r.curC=c.id;addingC=false;tab='items';save();render()}
+function delC(){ask('c',()=>{const r=PR();r.cons=r.cons.filter(c=>c.id!==r.curC);r.curC=r.cons[0]?r.cons[0].id:'all';save();render()})}
+function vAll(r){if(!r.cons.length)return '<div class="card m">أضف عقدًا للمشروع بزرار + عقد.</div>';
+  const T={rev:0,cost:0,held:0,rec:0};let h='';
+  r.cons.forEach(c=>{const k=calc(c),held=k.rev*n(c.ret)/100,rec=(c.pays||[]).reduce((s,x)=>s+n(x.amt),0);T.rev+=k.rev;T.cost+=k.cost;T.held+=held;T.rec+=rec;
+  h+=`<div class="card"><div class="h"><b>${esc(c.name)}</b><b class="${cl(k.profit)}">${f(pc(k.profit,k.rev))}%</b></div><div class="row"><span>الإيراد</span><b>${f(k.rev)}</b></div><div class="row"><span>المصروف</span><b>${f(k.cost)}</b></div><div class="row"><span>صافي الربح</span><b class="${cl(k.profit)}">${f(k.profit)}</b></div><div class="row"><span>المحجوز (${f(c.ret)}%)</span><b>${f(held)}</b></div><div class="row"><span>المقبوض</span><b>${f(rec)}</b></div><div class="row"><span>الباقي عند الشركة</span><b>${f(k.rev-held-rec)}</b></div><div class="row"><span>فاضل معايا (المقبوض − المصروف)</span><b class="${cl(rec-k.cost)}">${f(rec-k.cost)}</b></div><div style="margin-top:8px"><button class="btn s" onclick="selC('${c.id}')">فتح العقد</button></div></div>`});
+  const pr=T.rev-T.cost;
+  return `<div class="k"><div><small>إجمالي الإيراد</small><b>${f(T.rev)}</b></div><div><small>إجمالي المصروف</small><b>${f(T.cost)}</b></div><div><small>صافي الربح</small><b class="${cl(pr)}">${f(pr)}</b></div><div><small>نسبة الربح</small><b class="${cl(pr)}">${f(pc(pr,T.rev))}%</b></div><div><small>إجمالي المحجوز</small><b>${f(T.held)}</b></div><div><small>فاضل معايا</small><b class="${cl(T.rec-T.cost)}">${f(T.rec-T.cost)}</b></div></div>`+h}
+function delE(id){const p=P();p.exps=p.exps.filter(e=>e.id!==id);save();render()}
+function bk(){if($('#bkT'))return;$('#app').insertAdjacentHTML('beforeend','<div class="card"><label>للنسخ الاحتياطي: انسخ النص ده واحفظه (ملاحظات / واتساب). للاسترجاع: الصق النص هنا واضغط استرجاع.</label><textarea id="bkT" style="width:100%;height:110px"></textarea><div style="margin-top:8px"><button class="btn" onclick="rs()">استرجاع من النص</button></div></div>');$('#bkT').value=JSON.stringify(db)}
+function rs(){try{const d=JSON.parse($('#bkT').value);if(d.projects){db=d;mig();save();render();toast('تم الاسترجاع')}}catch(e){toast('النص غير صالح')}}
+mig();
+if(!db.cur&&db.projects[0])db.cur=db.projects[0].id;
+render();
+</script>
+</body>
+</html>
